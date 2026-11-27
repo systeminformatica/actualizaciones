@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0E2A47">
+<title>Estado de tu orden</title>
+<style>
+  :root{--ink:#14202E;--soft:#5B6B7D;--line:#E3E9F0;--bg:#F3F6FA;--card:#fff;--brand:#0E2A47;--accent:#1F8FFF;
+        --ok:#1F8FFF;--wait:#E59A0B;--ready:#16A36A;--bad:#D64545}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);
+       -webkit-font-smoothing:antialiased}
+  .top{background:linear-gradient(135deg,#0E2A47,#16406B);color:#fff;padding:22px 18px 64px;text-align:center}
+  .logo{max-width:180px;max-height:64px;object-fit:contain;background:#fff;border-radius:12px;padding:6px 10px;display:none;margin:0 auto 10px}
+  .shop{font-size:19px;font-weight:800;letter-spacing:.2px}
+  .shop small{display:block;font-weight:500;opacity:.8;font-size:13px;margin-top:3px}
+  main{max-width:520px;margin:-46px auto 0;padding:0 14px 30px}
+  .card{background:var(--card);border-radius:18px;box-shadow:0 8px 26px rgba(14,42,71,.10);padding:18px;margin-bottom:14px}
+  .ordnum{display:flex;justify-content:space-between;align-items:baseline;color:var(--soft);font-size:13px}
+  .ordnum b{color:var(--ink);font-size:15px}
+  .hello{font-size:15px;margin:10px 0 2px;color:var(--soft)}
+  .status{display:flex;align-items:center;gap:12px;margin:12px 0 6px}
+  .dot{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-size:22px;background:var(--ok)}
+  .status h1{font-size:22px;margin:0;line-height:1.15}
+  .msg{margin:6px 0 0;font-size:15px;line-height:1.45}
+  .t-espera .dot{background:var(--wait)} .t-listo .dot,.t-fin .dot{background:var(--ready)} .t-cancelado .dot{background:var(--bad)}
+  .steps{display:flex;margin:18px 0 4px;position:relative}
+  .step{flex:1;text-align:center;font-size:11px;color:var(--soft);position:relative}
+  .step i{display:block;width:16px;height:16px;border-radius:50%;margin:0 auto 6px;background:var(--line);position:relative;z-index:1;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}
+  .step:not(:first-child)::before{content:"";position:absolute;top:7px;right:50%;width:100%;height:3px;background:var(--line)}
+  .step.done i,.step.now i{background:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .step.done:not(:first-child)::before,.step.now:not(:first-child)::before{background:var(--accent)}
+  .step.now{color:var(--ink);font-weight:700}
+  .step.now i{width:20px;height:20px;margin-top:-2px;box-shadow:0 0 0 4px rgba(31,143,255,.22)}
+  .rows{margin:0;padding:0;list-style:none}
+  .rows li{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .rows li:last-child{border-bottom:0}
+  .rows span{color:var(--soft)} .rows b{text-align:right}
+  .big b{font-size:18px}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--soft);margin:0 0 4px}
+  .wa{display:flex;align-items:center;justify-content:center;gap:10px;background:#1EBE5D;color:#fff;text-decoration:none;font-weight:800;
+      font-size:16px;border-radius:14px;padding:15px;margin-top:4px}
+  .wa svg{width:22px;height:22px}
+  .foot{text-align:center;color:var(--soft);font-size:12px;margin-top:16px;line-height:1.6}
+  .center{text-align:center;padding:30px 18px}
+  .center h1{font-size:20px} .center p{color:var(--soft);line-height:1.5}
+  .skeleton{height:14px;border-radius:7px;background:linear-gradient(90deg,#EEF2F7,#F7F9FC,#EEF2F7);background-size:200% 100%;animation:sh 1.2s infinite;margin:12px 0}
+  @keyframes sh{to{background-position:-200% 0}}
+  [hidden]{display:none!important}
+  .apptotal{display:flex;justify-content:space-between;align-items:center;margin:8px 0 12px;padding:12px 14px;border-radius:12px;background:#EEF5FF;font-size:16px}
+  .apptotal b{font-size:20px}
+  textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;resize:vertical}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .btn{border:0;border-radius:14px;padding:15px 10px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+  .btn.ok{background:var(--ready);color:#fff}.btn.no{background:#fff;color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)}
+  .btn.ghost{background:#EEF2F7;color:var(--ink)}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .small{font-size:12.5px;color:var(--soft);line-height:1.45;margin:10px 0 0}
+  .confirm{margin-top:12px;padding:12px 14px;border-radius:12px;background:#FFF8E6;font-size:15px;line-height:1.4}
+  .answer{display:flex;gap:12px;align-items:flex-start}.answer .dot{width:38px;height:38px;font-size:18px}
+  .answer p{margin:2px 0 0;line-height:1.45}
+  .a-ok .dot{background:var(--ready)}.a-no .dot{background:var(--bad)}
+  .paybtn{display:flex;align-items:center;justify-content:center;gap:10px;background:#009EE3;color:#fff;text-decoration:none;font-weight:800;font-size:16px;border-radius:14px;padding:15px;margin-top:6px}
+  .banner{border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:14.5px;line-height:1.4;font-weight:600}
+  .b-ok{background:#E6F6EE;color:#0E7A4F}.b-wait{background:#FFF4E0;color:#8A5A00}.b-bad{background:#FDECEC;color:#A12C2C}
+  .war{display:flex;gap:12px;align-items:flex-start}.war .shield{font-size:26px;line-height:1}
+  .pics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .pics img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;cursor:zoom-in;background:#EEF2F7;display:block}
+  .viewer{position:fixed;inset:0;background:rgba(8,14,22,.92);display:grid;place-items:center;z-index:50;cursor:zoom-out}
+  .viewer[hidden]{display:none}
+  .viewer img{max-width:96vw;max-height:90vh;border-radius:8px}
+  .war b{display:block;font-size:16px}.war p{margin:4px 0 0;color:var(--soft);font-size:13.5px;line-height:1.45}
+  .stars{display:flex;gap:6px;justify-content:center;margin:10px 0 12px}
+  .stars button{border:0;background:none;font-size:38px;line-height:1;cursor:pointer;color:#D5DCE5;padding:0 2px}
+  .stars button.on{color:#F5B301}
+  .gbtn{display:block;text-align:center;background:#fff;color:#1A73E8;border:2px solid #1A73E8;text-decoration:none;font-weight:800;border-radius:14px;padding:13px;margin-top:10px}
+  .gbtn.big{background:#1A73E8;color:#fff}
+  .center{text-align:center}
+</style>
+</head>
+<body>
+<header class="top">
+  <img class="logo" id="logo" alt="">
+  <div class="shop" id="shop">Estado de tu orden<small id="shopinfo"></small></div>
+</header>
+<main>
+  <section class="card" id="loading"><div class="skeleton" style="width:40%"></div><div class="skeleton"></div><div class="skeleton" style="width:70%"></div></section>
+  <section class="card center" id="problem" hidden><h1 id="ptitle"></h1><p id="ptext"></p></section>
+
+  <div id="content" hidden>
+    <section class="card" id="statuscard">
+      <div class="ordnum"><span>Orden <b id="num"></b></span></div>
+      <p class="hello" id="hello" hidden></p>
+      <div class="status"><div class="dot" id="icon">•</div><h1 id="estado"></h1></div>
+      <p class="msg" id="mensaje"></p>
+      <div class="steps" id="steps"></div>
+    </section>
+
+    <section class="card" id="approve" hidden>
+      <h2>Presupuesto para aprobar</h2>
+      <ul class="rows" id="items"></ul>
+      <div class="apptotal"><span>Total</span><b id="apptotal"></b></div>
+      <textarea id="comment" maxlength="300" placeholder="Comentario para el taller (opcional)"></textarea>
+      <div class="btns" id="choice">
+        <button class="btn ok" type="button" id="btnyes">✓ Aprobar</button>
+        <button class="btn no" type="button" id="btnno">No aprobar</button>
+      </div>
+      <div class="confirm" id="confirm" hidden>
+        <div id="confirmtext"></div>
+        <div class="btns"><button class="btn ok" type="button" id="btnsend">Sí, confirmar</button>
+          <button class="btn ghost" type="button" id="btnback">Volver</button></div>
+      </div>
+      <p class="small">Al aprobar, autorizás al taller a hacer la reparación por el importe indicado. Si tenés dudas, escribinos por WhatsApp antes de responder.</p>
+    </section>
+
+    <section class="card" id="answered" hidden>
+      <div class="answer" id="answerbox"><div class="dot" id="answericon"></div><div><b id="answertitle"></b><p id="answertext"></p></div></div>
+    </section>
+
+    <div class="banner" id="paybanner" hidden></div>
+
+    <section class="card" id="paycard" hidden>
+      <h2>Pagar online</h2>
+      <p class="small" id="paytext" style="margin:0 0 6px"></p>
+      <a class="paybtn" id="paybtn" target="_self" rel="noopener">💳 <span id="paylabel">Pagar con Mercado Pago</span></a>
+      <p class="small">Pagás en la página segura de Mercado Pago (tarjeta, dinero en cuenta o efectivo). Se acredita en la orden en unos minutos.</p>
+    </section>
+
+    <section class="card" id="warcard" hidden>
+      <div class="war"><div class="shield">🛡️</div><div><b id="wartitle"></b><p id="wartext"></p></div></div>
+    </section>
+
+    <section class="card" id="surveycard" hidden>
+      <h2 id="svtitle">¿Cómo te atendimos?</h2>
+      <div id="svask">
+        <div class="stars" id="stars"></div>
+        <textarea id="svcomment" maxlength="500" placeholder="Contanos algo más (opcional)"></textarea>
+        <div class="btns" style="grid-template-columns:1fr"><button class="btn ok" type="button" id="svsend" disabled>Enviar</button></div>
+      </div>
+      <div id="svdone" hidden class="center">
+        <p id="svthanks" style="font-size:15.5px;line-height:1.45;margin:4px 0 0"></p>
+        <a class="gbtn" id="gbtn" target="_blank" rel="noopener" hidden>⭐ Dejar una reseña en Google</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Detalle</h2>
+      <ul class="rows" id="detail"></ul>
+    </section>
+
+    <section class="card" id="photocard" hidden>
+      <h2>Fotos del ingreso</h2>
+      <p class="small" style="margin:0 0 10px">Así recibimos tu equipo. Tocá una foto para verla grande.</p>
+      <div class="pics" id="pics"></div>
+    </section>
+
+    <section class="card" id="money" hidden>
+      <h2>Importes</h2>
+      <ul class="rows" id="amounts"></ul>
+    </section>
+
+    <a class="wa" id="wa" hidden target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.4 7.5L3 21l1.8-5.1A8.5 8.5 0 1 1 20.5 11.7Z"/></svg>
+      Consultar por WhatsApp
+    </a>
+    <p class="foot" id="foot"></p>
+  </div>
+</main>
+<div class="viewer" id="viewer" hidden><img id="viewimg" alt="Foto del equipo"></div>
+<script>
+(function(){
+  "use strict";
+  var SUPABASE_URL = "__SUPABASE_URL__";
+  var SUPABASE_KEY = "__SUPABASE_KEY__";
+  var STEPS = ["Ingresado","Diagnóstico","Reparación","Listo","Entregado"];
+  var ICONS = {ok:"🔧", espera:"⏳", listo:"✓", fin:"✓", cancelado:"✕"};
+  var $ = function(id){ return document.getElementById(id); };
+  var token = new URLSearchParams(location.search).get("o") || "";
+
+  function show(id){ ["loading","problem","content"].forEach(function(x){ $(x).hidden = (x !== id); }); }
+  function problem(t, p){ $("ptitle").textContent = t; $("ptext").textContent = p; show("problem"); }
+  function money(v){ return "$ " + Number(v || 0).toLocaleString("es-AR", {minimumFractionDigits:2, maximumFractionDigits:2}); }
+  function day(s){ if(!s) return ""; var p = String(s).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : s; }
+  function row(list, label, value, big){
+    if(!value) return;
+    var li = document.createElement("li"); if(big) li.className = "big";
+    var a = document.createElement("span"); a.textContent = label;
+    var b = document.createElement("b"); b.textContent = value;
+    li.appendChild(a); li.appendChild(b); list.appendChild(li);
+  }
+  function ago(iso){
+    var d = new Date(iso); if(isNaN(d)) return "";
+    var m = Math.round((Date.now() - d.getTime()) / 60000);
+    if(m < 2) return "recién"; if(m < 60) return "hace " + m + " minutos";
+    var h = Math.round(m / 60); if(h < 24) return "hace " + h + (h === 1 ? " hora" : " horas");
+    return "el " + d.toLocaleDateString("es-AR");
+  }
+
+  function render(r){
+    var o = r.orden || {}, n = r.negocio || {};
+    document.title = "Orden " + (o.n || "") + " · " + (n.nombre || "Estado de tu orden");
+    $("shop").firstChild.textContent = n.nombre || "Estado de tu orden";
+    $("shopinfo").textContent = [n.direccion, n.horario].filter(Boolean).join(" · ");
+    if(n.logo && /^data:image\//.test(n.logo)){ $("logo").src = n.logo; $("logo").style.display = "block"; }
+    $("num").textContent = o.n || "";
+    if(o.cliente){ $("hello").textContent = "Hola " + o.cliente + ", este es el estado de tu equipo:"; $("hello").hidden = false; }
+    var tipo = o.tipo || "ok";
+    $("statuscard").className = "card t-" + tipo;
+    $("icon").textContent = ICONS[tipo] || "•";
+    $("estado").textContent = o.estado || "";
+    $("mensaje").textContent = o.mensaje || "";
+    var steps = $("steps"); steps.textContent = "";
+    steps.hidden = (o.paso < 0);
+    STEPS.forEach(function(name, i){
+      var s = document.createElement("div");
+      s.className = "step" + (i < o.paso ? " done" : (i === o.paso ? " now" : ""));
+      s.appendChild(document.createElement("i"));
+      s.appendChild(document.createTextNode(name));
+      steps.appendChild(s);
+    });
+    var det = $("detail"); det.textContent = "";
+    row(det, "Equipo", o.equipo);
+    row(det, "Ingresó", day(o.ingreso));
+    if(o.tipo !== "fin" && o.tipo !== "cancelado") row(det, "Fecha estimada", day(o.prometida));
+    row(det, "Entregado", day(o.entregado));
+    var am = $("amounts"); am.textContent = "";
+    if(o.total){
+      row(am, o.total_tipo === "final" ? "Total" : "Presupuesto estimado", money(o.total));
+      if(o.pagado) row(am, "Pagado / seña", money(o.pagado));
+      if(o.tipo !== "fin") row(am, "Saldo a pagar al retirar", money(o.saldo), true);
+      $("money").hidden = false;
+    } else { $("money").hidden = true; }
+    if(n.whatsapp){
+      $("wa").href = "https://wa.me/" + n.whatsapp + "?text=" + encodeURIComponent("Hola! Consulto por mi orden #" + (o.n || ""));
+      $("wa").hidden = false;
+    }
+    $("foot").textContent = "Actualizado " + ago(r.actualizado) + (n.telefono ? " · Tel. " + n.telefono : "");
+    renderApproval(o);
+    renderExtras(o, n);
+    renderPhotos(o);
+    show("content");
+  }
+
+  // ---- 75: fotos del ingreso ----
+  var picsFor = -1;
+  function renderPhotos(o){
+    var want = Number(o.fotos || 0);
+    if(!want){ $("photocard").hidden = true; picsFor = 0; return; }
+    if(picsFor === want) return;                 // ya están cargadas
+    picsFor = want;
+    fetch(SUPABASE_URL + "/rest/v1/rpc/sg_fotos_orden", {method: "POST", cache: "no-store",
+      headers: {"apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": "application/json"},
+      body: JSON.stringify({p_token: token})})
+    .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(list){
+      var box = $("pics"); box.textContent = "";
+      (Array.isArray(list) ? list : []).forEach(function(src, i){
+        if(typeof src !== "string" || src.indexOf("data:image/jpeg;base64,") !== 0) return;
+        var im = document.createElement("img"); im.src = src; im.alt = "Foto " + (i + 1) + " del equipo"; im.loading = "lazy";
+        im.onclick = function(){ $("viewimg").src = src; $("viewer").hidden = false; };
+        box.appendChild(im);
+      });
+      $("photocard").hidden = !box.children.length;
+    })
+    .catch(function(){ picsFor = -1; });
+  }
+  $("viewer").addEventListener("click", function(){ $("viewer").hidden = true; $("viewimg").removeAttribute("src"); });
+
+  // ---- 74: pago online, garantía y encuesta ----
+  var payParam = new URLSearchParams(location.search).get("pago") || "";
+  var svStars = 0, svSent = 0;
+  function renderExtras(o, n){
+    var pb = $("paybanner");
+    if(payParam && o.saldo > 0){
+      pb.hidden = false;
+      pb.className = "banner " + (payParam === "ok" ? "b-ok" : payParam === "pendiente" ? "b-wait" : "b-bad");
+      pb.textContent = payParam === "ok" ? "✓ ¡Gracias! Recibimos tu pago. En unos minutos se ve acreditado en la orden." :
+                       payParam === "pendiente" ? "Tu pago quedó pendiente. Cuando Mercado Pago lo apruebe, se acredita solo." :
+                       "El pago no se completó. Podés intentarlo de nuevo.";
+    } else if(payParam === "ok" && !(o.saldo > 0)){
+      pb.hidden = false; pb.className = "banner b-ok"; pb.textContent = "✓ Pago acreditado. ¡Gracias!";
+    } else { pb.hidden = true; }
+    if(o.pago_url && o.saldo > 0 && payParam !== "ok"){
+      $("paybtn").href = o.pago_url; $("paylabel").textContent = "Pagar " + money(o.saldo) + " con Mercado Pago";
+      $("paytext").textContent = "Tu equipo está listo. Si querés, pagá el saldo ahora y retirá más rápido.";
+      $("paycard").hidden = false;
+    } else { $("paycard").hidden = true; }
+
+    if(o.garantia && o.garantia.hasta){
+      var hoy = new Date(); hoy.setHours(0,0,0,0);
+      var fin = new Date(o.garantia.hasta + "T00:00:00");
+      var quedan = Math.round((fin - hoy) / 86400000);
+      $("wartitle").textContent = quedan >= 0 ? "Garantía vigente hasta el " + day(o.garantia.hasta) : "La garantía venció el " + day(o.garantia.hasta);
+      $("wartext").textContent = (quedan >= 0 ? "Te quedan " + quedan + (quedan === 1 ? " día" : " días") + " de " + o.garantia.dias + ". " : "") +
+        (n.garantia_txt || "") + (quedan >= 0 ? " Si algo falla, escribinos y traé el equipo con esta orden." : "");
+      $("warcard").hidden = false;
+      $("warcard").style.borderLeft = "5px solid " + (quedan >= 0 ? "var(--ready)" : "var(--line)");
+    } else { $("warcard").hidden = true; }
+
+    if(o.encuesta){
+      $("surveycard").hidden = false;
+      var done = o.encuesta_ok || svSent;
+      $("svask").hidden = !!done; $("svdone").hidden = !done;
+      if(done){
+        var st = o.encuesta_ok || svSent, good = st >= 4;
+        $("svtitle").textContent = "¡Gracias por tu opinión!";
+        $("svthanks").textContent = good ? "Nos alegra mucho. ¿Nos ayudás contándolo en Google? Le sirve a otras personas." :
+          "Gracias por contarnos. Vamos a leer tu comentario y, si hace falta, te escribimos.";
+        if(n.resena){ $("gbtn").href = n.resena; $("gbtn").hidden = false; $("gbtn").className = "gbtn" + (good ? " big" : "");
+          $("gbtn").textContent = good ? "⭐ Dejar una reseña en Google" : "También podés opinar en Google"; }
+      } else if(!$("stars").children.length){
+        for(var i = 1; i <= 5; i++){
+          (function(k){ var b = document.createElement("button"); b.type = "button"; b.textContent = "★"; b.setAttribute("aria-label", k + " estrellas");
+            b.onclick = function(){ svStars = k; Array.prototype.forEach.call($("stars").children, function(x, j){ x.className = j < k ? "on" : ""; });
+              $("svsend").disabled = false; };
+            $("stars").appendChild(b); })(i);
+        }
+      }
+    } else { $("surveycard").hidden = true; }
+  }
+  $("svsend") && $("svsend").addEventListener("click", function(){
+    if(!svStars) return;
+    $("svsend").disabled = true;
+    fetch(SUPABASE_URL + "/rest/v1/rpc/sg_encuesta_responder", {method: "POST", cache: "no-store",
+      headers: {"apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": "application/json"},
+      body: JSON.stringify({p_token: token, p_estrellas: svStars, p_comentario: $("svcomment").value.slice(0, 500)})})
+    .then(function(r){ return r.json(); })
+    .then(function(r){ if(r && (r.ok || r.error === "ya")){ svSent = svStars; load(false); } else { $("svsend").disabled = false; alert("No se pudo enviar. Probá de nuevo."); } })
+    .catch(function(){ $("svsend").disabled = false; alert("Sin conexión. Probá de nuevo."); });
+  });
+
+  // ---- 70: aprobar o rechazar el presupuesto ----
+  var pending = null, last = null;
+  function busy(){ return !$("confirm").hidden || document.activeElement === $("comment"); }
+  function renderApproval(o){
+    last = o;
+    var answered = o.respuesta || (o.aprobacion === "Rechazado" && o.estado === "Esperando aprobación") ? (o.respuesta || "rechazado") : "";
+    if(answered){
+      var ok = answered === "aprobado";
+      $("answerbox").className = "answer " + (ok ? "a-ok" : "a-no");
+      $("answericon").textContent = ok ? "✓" : "✕";
+      $("answertitle").textContent = ok ? "Aprobaste el presupuesto" : "No aprobaste el presupuesto";
+      $("answertext").textContent = ok ? "¡Gracias! Ya le avisamos al taller para que siga con la reparación."
+                                       : "Le avisamos al taller. Se van a comunicar con vos para coordinar el retiro del equipo.";
+      $("answered").hidden = false; $("approve").hidden = true; return;
+    }
+    $("answered").hidden = true;
+    if(!o.puede_aprobar){ $("approve").hidden = true; return; }
+    if(!$("approve").hidden && busy()) return;          // no pisar lo que el cliente está escribiendo
+    var list = $("items"); list.textContent = "";
+    (o.items || []).forEach(function(it){ row(list, (it.c && it.c !== 1 ? it.c + " × " : "") + it.d, money(it.p)); });
+    list.hidden = !(o.items && o.items.length);
+    $("apptotal").textContent = money(o.total);
+    $("approve").hidden = false;
+  }
+  function ask(decision){
+    pending = decision;
+    $("confirmtext").textContent = decision === "aprobado"
+      ? "¿Confirmás que APROBÁS el presupuesto por " + money(last && last.total) + "?"
+      : "¿Confirmás que NO aprobás el presupuesto? El equipo se devuelve sin reparar.";
+    $("btnsend").className = "btn " + (decision === "aprobado" ? "ok" : "no");
+    $("choice").hidden = true; $("confirm").hidden = false;
+  }
+  function back(){ pending = null; $("confirm").hidden = true; $("choice").hidden = false; }
+  function send(){
+    if(!pending) return;
+    $("btnsend").disabled = true; $("btnback").disabled = true;
+    fetch(SUPABASE_URL + "/rest/v1/rpc/sg_responder_presupuesto", {
+      method: "POST", cache: "no-store",
+      headers: {"apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": "application/json"},
+      body: JSON.stringify({p_token: token, p_decision: pending, p_comentario: $("comment").value.slice(0, 300)})
+    }).then(function(res){
+      if(!res.ok) return res.json().then(function(e){ throw new Error(e && e.message || res.status); });
+      return res.json();
+    }).then(function(){
+      back(); $("comment").value = ""; load(false);
+    }).catch(function(err){
+      alert("No se pudo enviar la respuesta: " + err.message + "\nProbá de nuevo o escribinos por WhatsApp.");
+    }).then(function(){ $("btnsend").disabled = false; $("btnback").disabled = false; });
+  }
+  $("btnyes").addEventListener("click", function(){ ask("aprobado"); });
+  $("btnno").addEventListener("click", function(){ ask("rechazado"); });
+  $("btnback").addEventListener("click", back);
+  $("btnsend").addEventListener("click", send);
+
+  function load(first){
+    if(!/^[A-Za-z0-9_-]{12,64}$/.test(token)){
+      problem("Código no válido", "Escaneá de nuevo el código QR de tu orden de reparación."); return;
+    }
+    fetch(SUPABASE_URL + "/rest/v1/rpc/sg_estado_orden", {
+      method: "POST", cache: "no-store",
+      headers: {"apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": "application/json"},
+      body: JSON.stringify({p_token: token})
+    }).then(function(res){ if(!res.ok) throw new Error(res.status); return res.json(); })
+      .then(function(r){
+        if(!r || !r.orden){
+          if(first) problem("Tu orden todavía no aparece", "Puede tardar unos minutos en publicarse. Probá de nuevo más tarde o consultá en el local.");
+          return;
+        }
+        render(r);
+      })
+      .catch(function(){ if(first) problem("No pudimos cargar el estado", "Revisá tu conexión a internet y volvé a intentar."); });
+  }
+  load(true);
+  setInterval(function(){ if(!document.hidden) load(false); }, 60000);
+})();
+</script>
+</body>
+</html>
